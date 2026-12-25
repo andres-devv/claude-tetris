@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Proyecto
+
+Tetris en JavaScript vanilla con Canvas 2D. Sin dependencias, `package.json`, build, linter ni tests: los cambios se verifican jugando en el navegador.
+
+## Ejecución
+
+Abrir `index.html` directamente (`start index.html` en Windows) o usar un servidor estático:
+
+```bash
+npx serve .
+python3 -m http.server 8000
+```
+
+## Arquitectura
+
+Toda la lógica está en `game.js`, un script clásico (no módulo) cargado al final de `index.html`. El estado vive en variables globales mutables (`board`, `current`, `next`, `score`, `paused`, `gameOver`...) que `init()` inicializa; también es el manejador del botón de reinicio, así que todo estado nuevo debe reiniciarse ahí.
+
+- **Índices de color**: el valor de una celda (0 = vacía, 1–7 = pieza) es a la vez el índice en `PIECES` y en `COLORS`, y las matrices de `PIECES` contienen ese mismo número. Añadir o reordenar piezas exige mantener los tres sincronizados, además del `7` fijo en `randomPiece()`.
+- **Bloqueo de pieza**: la gravedad (`loop`), `softDrop()` y `hardDrop()` convergen en `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
+- **Bucle**: `loop()` dibuja el tablero en cada fotograma y se reprograma mediante `animId`; pausa y fin de juego lo detienen con `cancelAnimationFrame(animId)`. Ojo: `endGame()` puede ejecutarse dentro del propio `loop()`, antes de que este pida el siguiente fotograma.
+- **Renderizado**: el teclado solo modifica el estado y `draw()` lo refleja en el siguiente fotograma. En cambio, la vista previa (`drawNext()`) y los marcadores (`updateHUD()`) solo se actualizan cuando se los llama explícitamente.
+- **Overlay**: pausa y Game Over comparten el mismo elemento `#overlay`, que se muestra u oculta con la clase `hidden`.
+
+Si cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` a `COLS × BLOCK` y `ROWS × BLOCK`.
+
+## Convenciones
+
+La interfaz y el README están en español (salvo etiquetas como SCORE o GAME OVER); los identificadores y comentarios de `game.js`, en inglés. El README documenta controles, puntuación, velocidad y constantes: actualízalo si cambian.
