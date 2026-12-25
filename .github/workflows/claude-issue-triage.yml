@@ -62,6 +62,16 @@ jobs:
             - invalid: spam o ajeno al proyecto
 
             Si falta información, indícalo en `missing_info` en vez de inventarla.
+
+            Formato: el resultado se publica como comentario del issue, así que escribe todos los textos
+            en Markdown compatible con GitHub (GitHub Flavored Markdown):
+            - Pon entre acentos graves los nombres de archivos, funciones y variables, y usa bloques de
+              código con su lenguaje (```js) para los fragmentos.
+            - En `diagnosis` separa los párrafos y las listas con líneas en blanco. Si necesitas
+              encabezados, usa `####` o inferior: los niveles superiores ya los pone la plantilla.
+            - Cada elemento de `solution_steps`, `verification`, `missing_info` y cada `reason` va en una
+              sola línea, sin viñeta, número ni casilla inicial: la plantilla los añade.
+            - `location` va en texto plano, sin acentos graves: la plantilla los añade.
           # Read is deliberately not in --allowedTools: that would allow reading outside the repo
           claude_args: |
             --tools "Read,Glob,Grep"
