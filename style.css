@@ -215,8 +215,23 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+.overlay [hidden] {
+  display: none;
+}
+
+.overlay-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 8px;
+}
+
+.overlay-menu li {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.overlay-menu button {
   background: var(--accent);
   color: var(--accent-text);
   border: none;
@@ -229,6 +244,11 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.overlay-menu button:hover {
   background: var(--accent-hover);
+}
+
+.overlay-menu button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }

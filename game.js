@@ -40,11 +40,19 @@ const levelEl = document.getElementById('level');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
+const overlayMenu = document.getElementById('overlay-menu');
+const controlsView = document.getElementById('controls-view');
+const resumeBtn = document.getElementById('resume-btn');
 const restartBtn = document.getElementById('restart-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backBtn = document.getElementById('back-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const THEME_KEY = 'tetris-theme';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+// Keys whose current press started during play; only these may auto-repeat.
+const activeKeys = new Set();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -265,26 +273,51 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// view: 'pause' | 'controls' | 'gameover'
+function showOverlay(view) {
+  const controls = view === 'controls';
+  overlayTitle.textContent = { pause: 'PAUSA', controls: 'CONTROLES', gameover: 'GAME OVER' }[view];
+  overlayScore.textContent = view === 'gameover' ? `Puntuación: ${score.toLocaleString()}` : '';
+  overlayMenu.hidden = controls;
+  controlsView.hidden = !controls;
+  resumeBtn.hidden = controlsBtn.hidden = view === 'gameover';
+  overlay.classList.remove('hidden');
+}
+
+function hideOverlay() {
+  overlay.classList.add('hidden');
+  document.activeElement?.blur(); // no button may catch Space / Enter during play
+  activeKeys.clear();
+}
+
+function openControls() {
+  showOverlay('controls');
+  backBtn.focus();
+}
+
+function closeControls() {
+  showOverlay('pause');
+  controlsBtn.focus();
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, since the loop stops here
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
+  showOverlay('gameover');
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    hideOverlay();
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    showOverlay('pause');
+    resumeBtn.focus();
   }
 }
 
@@ -319,14 +352,29 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  hideOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (e.repeat) return;
+    if (e.code === 'Escape' && paused && !controlsView.hidden) closeControls();
+    else togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    // A held key must not activate the overlay buttons it did not start on.
+    if (e.repeat && ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) e.preventDefault();
+    return;
+  }
+  if (!e.repeat) {
+    activeKeys.add(e.code);
+  } else if (!activeKeys.has(e.code)) {
+    e.preventDefault(); // held since before resuming / restarting
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -349,7 +397,10 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
+resumeBtn.addEventListener('click', togglePause);
 restartBtn.addEventListener('click', init);
+controlsBtn.addEventListener('click', openControls);
+backBtn.addEventListener('click', closeControls);
 themeBtn.addEventListener('click', () => {
   toggleTheme();
   themeBtn.blur(); // keep Space / P from re-triggering the button
