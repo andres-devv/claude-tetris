@@ -39,6 +39,8 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const themeBtn = document.getElementById('theme-toggle');
+const THEME_KEY = 'tetris-theme';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -156,12 +158,52 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// Theme is not game state: init() must not reset it.
+let themeColors = { grid: '#22222e', edge: 'transparent' };
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const style = getComputedStyle(document.documentElement);
+  themeColors = {
+    grid: style.getPropertyValue('--grid').trim(),
+    edge: style.getPropertyValue('--block-edge').trim(),
+  };
+  const light = theme === 'light';
+  themeBtn.textContent = light ? '☾' : '☀';
+  themeBtn.setAttribute('aria-checked', String(light));
+  themeBtn.setAttribute('aria-label', light ? 'Modo oscuro' : 'Modo claro');
+  // The loop is stopped while paused / game over, so redraw explicitly.
+  if (current && next) {
+    draw();
+    drawNext();
+  }
+}
+
+function loadTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  } catch (e) {
+    return 'dark';
+  }
+}
+
+function toggleTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* storage unavailable */ }
+  applyTheme(theme);
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  if (themeColors.edge !== 'transparent') {
+    context.strokeStyle = themeColors.edge;
+    context.lineWidth = 1;
+    context.strokeRect(x * size + 1.5, y * size + 1.5, size - 3, size - 3);
+  }
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
@@ -169,7 +211,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = themeColors.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -300,5 +342,10 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+themeBtn.addEventListener('click', () => {
+  toggleTheme();
+  themeBtn.blur(); // keep Space / P from re-triggering the button
+});
 
+applyTheme(loadTheme());
 init();
