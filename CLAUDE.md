@@ -19,7 +19,7 @@ python3 -m http.server 8000
 
 Toda la lógica está en `game.js`, un script clásico (no módulo) cargado al final de `index.html`. El estado vive en variables globales mutables (`board`, `current`, `next`, `score`, `paused`, `gameOver`...) que `init()` inicializa; también es el manejador del botón de reinicio, así que todo estado nuevo debe reiniciarse ahí.
 
-- **Índices de color**: el valor de una celda (0 = vacía, 1–7 = pieza) es a la vez el índice en `PIECES` y en `COLORS`, y las matrices de `PIECES` contienen ese mismo número. Añadir o reordenar piezas exige mantener los tres sincronizados, además del `7` fijo en `randomPiece()`.
+- **Índices de color**: el valor de una celda (0 = vacía, 1–8 = pieza; 8 = tuerca, 3×3 con el centro vacío) es a la vez el índice en `PIECES` y en `COLORS`, y las matrices de `PIECES` contienen ese mismo número. Añadir o reordenar piezas exige mantener los tres sincronizados; `randomPiece()` usa `PIECES.length`, así que no hay que tocarlo.
 - **Bloqueo de pieza**: la gravedad (`loop`), `softDrop()` y `hardDrop()` convergen en `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
 - **Bucle**: `loop()` dibuja el tablero en cada fotograma y se reprograma mediante `animId`; pausa y fin de juego lo detienen con `cancelAnimationFrame(animId)`. Ojo: `endGame()` puede ejecutarse dentro del propio `loop()`, antes de que este pida el siguiente fotograma.
 - **Renderizado**: el teclado solo modifica el estado y `draw()` lo refleja en el siguiente fotograma. En cambio, la vista previa (`drawNext()`) y los marcadores (`updateHUD()`) solo se actualizan cuando se los llama explícitamente.
