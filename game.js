@@ -43,8 +43,11 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const THEME_KEY = 'tetris-theme';
+const overlayStats = document.getElementById('overlay-stats');
+const STATS_KEY = 'tetris-stats';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo; // consecutive pieces that cleared lines
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -113,6 +116,10 @@ function clearLines() {
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
+    combo++;
+    recordStats();
+  } else {
+    combo = 0;
   }
 }
 
@@ -158,6 +165,39 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+}
+
+// All-time records are not game state: init() must not reset them.
+let stats = loadStats();
+
+function loadStats() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STATS_KEY)); } catch (e) { /* corrupt or unavailable */ }
+  const valid = v => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
+  return { bestCombo: valid(saved?.bestCombo), maxLines: valid(saved?.maxLines) };
+}
+
+function setStats(bestCombo, maxLines) {
+  stats = { bestCombo, maxLines };
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* keep them in memory */ }
+  renderStats();
+}
+
+function recordStats() {
+  if (combo > stats.bestCombo || lines > stats.maxLines)
+    setStats(Math.max(combo, stats.bestCombo), Math.max(lines, stats.maxLines));
+}
+
+// The side panel and the game over overlay each hold a copy of the stats block.
+function renderStats() {
+  document.querySelectorAll('.best-combo').forEach(el => { el.textContent = stats.bestCombo; });
+  document.querySelectorAll('.max-lines').forEach(el => { el.textContent = stats.maxLines; });
+}
+
+function showStatsConfirm(show) {
+  document.querySelectorAll('.stats-head').forEach(el => {
+    el.hidden = el.classList.contains('stats-confirm') !== show;
+  });
 }
 
 // Theme is not game state: init() must not reset it.
@@ -271,6 +311,8 @@ function endGame() {
   draw(); // final board, since the loop stops here
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  showStatsConfirm(false);
+  overlayStats.hidden = false;
   overlay.classList.remove('hidden');
 }
 
@@ -310,6 +352,7 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
+  combo = 0;
   level = 1;
   paused = false;
   gameOver = false;
@@ -320,6 +363,8 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  overlayStats.hidden = true;
+  showStatsConfirm(false);
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
@@ -355,5 +400,26 @@ themeBtn.addEventListener('click', () => {
   themeBtn.blur(); // keep Space / P from re-triggering the button
 });
 
+document.querySelectorAll('.stats').forEach(el => {
+  // Never take focus from the mouse, so Space cannot trigger these buttons.
+  el.addEventListener('mousedown', e => e.preventDefault());
+  el.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    // Resetting mid-game does not touch the current combo or lines.
+    if (btn.classList.contains('stats-yes')) setStats(0, 0);
+    showStatsConfirm(btn.classList.contains('stats-reset'));
+    btn.blur();
+  });
+});
+
+// Follow changes made in other tabs, so stale values never overwrite them.
+window.addEventListener('storage', e => {
+  if (e.key !== STATS_KEY && e.key !== null) return;
+  stats = loadStats();
+  renderStats();
+});
+
+renderStats();
 applyTheme(loadTheme());
 init();

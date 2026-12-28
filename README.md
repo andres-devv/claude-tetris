@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Marcas](#marcas)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -43,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Mejor combo y máximo de líneas**: récords históricos visibles en el panel lateral (`MARCAS`) y en Game Over. Ver [Marcas](#marcas).
 - **Tema claro / oscuro**: botón junto al título. Arranca en oscuro por defecto y la elección se guarda en `localStorage` (clave `tetris-theme`).
 
 ---
@@ -90,6 +92,17 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Marcas
+
+- **Mejor combo**: mayor número de piezas consecutivas que han limpiado líneas. La primera pieza que limpia cuenta 1, cada siguiente suma 1 y la primera que no limpia lo devuelve a 0. No afecta a la puntuación.
+- **Máx. líneas**: más líneas eliminadas en una sola partida.
+
+Se guardan en `localStorage` (clave `tetris-stats`) en cuanto se superan, aunque la partida no termine. Si el almacenamiento no está disponible, duran hasta que se recarga la página.
+
+El botón **Borrar** pone ambas a 0 tras confirmarlo con **Sí**; el juego no se detiene mientras tanto. Borrar a mitad de partida no altera la partida en curso: la siguiente pieza que limpie líneas registrará el combo y las líneas que lleve esa partida, incluidas las anteriores al borrado.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -99,7 +112,7 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, marcas históricas, vista de la siguiente pieza y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`

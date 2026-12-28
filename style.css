@@ -120,7 +120,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 11px;
   padding-top: 4px;
 }
 
@@ -150,6 +150,54 @@ body {
   border: 1px solid var(--border);
   background: var(--canvas-bg);
   border-radius: 4px;
+}
+
+/* ---- Marcas (mejor combo y máximo de líneas) ---- */
+.stats {
+  width: 160px;
+  gap: 4px;
+}
+
+.stats-head,
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats[hidden],
+.stats-head[hidden] {
+  display: none;
+}
+
+.stats-row span {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stats button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.stats button:hover,
+.stats button:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.stats .stats-yes {
+  color: var(--danger);
 }
 
 /* ---- Controles ---- */

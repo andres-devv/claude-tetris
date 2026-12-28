@@ -29,6 +29,19 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
+        <div class="panel-section stats">
+          <div class="stats-head">
+            <span class="label">MARCAS</span>
+            <button class="stats-reset" type="button" aria-label="Borrar mejor combo y máximo de líneas">Borrar</button>
+          </div>
+          <div class="stats-head stats-confirm" hidden>
+            <span>¿Borrar?</span>
+            <button class="stats-yes" type="button" aria-label="Sí, borrar las marcas">Sí</button>
+            <button class="stats-no" type="button">Cancelar</button>
+          </div>
+          <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
+          <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
+        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -52,6 +65,19 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div class="panel-section stats" id="overlay-stats" hidden>
+          <div class="stats-head">
+            <span class="label">MARCAS</span>
+            <button class="stats-reset" type="button" aria-label="Borrar mejor combo y máximo de líneas">Borrar</button>
+          </div>
+          <div class="stats-head stats-confirm" hidden>
+            <span>¿Borrar?</span>
+            <button class="stats-yes" type="button" aria-label="Sí, borrar las marcas">Sí</button>
+            <button class="stats-no" type="button">Cancelar</button>
+          </div>
+          <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
+          <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
