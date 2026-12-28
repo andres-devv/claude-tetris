@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -42,7 +43,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Pantalla de inicio**: la partida no empieza hasta pulsar «Jugar».
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Top 5 local**: se muestra en la pantalla de inicio y en Game Over (ver [Récords](#récords)).
 - **Tema claro / oscuro**: botón junto al título. Arranca en oscuro por defecto y la elección se guarda en `localStorage` (clave `tetris-theme`).
 
 ---
@@ -90,6 +93,18 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Récords
+
+Las cinco mejores puntuaciones se guardan en `localStorage` (clave `tetris-records`), como una lista de objetos `{ name, score }`.
+
+- Si la puntuación es mayor que 0 y entra en el top 5, en Game Over se pide un nombre de hasta 12 caracteres. Se guarda con `Enter` o «Guardar»; si queda vacío, se usa «Jugador». La fila nueva aparece resaltada.
+- **Al reiniciar sin guardar**, el récord se guarda igualmente con el nombre escrito hasta ese momento (o «Jugador»). Si se cierra o recarga la página, se pierde.
+- En caso de empate, la puntuación más antigua queda por encima. Con la tabla llena, igualar la quinta no basta para entrar.
+- «Borrar récords» vacía la tabla, previa confirmación.
+- Los datos no válidos se ignoran. Si `localStorage` no está disponible, los récords duran hasta que se cierra o recarga la página.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -100,7 +115,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, con la tabla de récords y el formulario del nombre (ocultos en la pausa).
 
 ### 2. `style.css`
 
@@ -123,7 +138,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()                   → tablero vacío, récords y botón «Jugar»
+        ↓ clic en «Jugar» (o en «Reiniciar» más adelante)
 init()
+  ├─ saveRecord()                   → solo si quedaba un récord sin guardar
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
   ├─ spawn()                        → mueve next a current y genera nueva next
@@ -138,7 +156,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con la tabla de récords. Si la puntuación entra en el top 5, `askRecordName()` pide el nombre y `saveRecord()` lo guarda una sola vez.
 
 ---
 

@@ -232,3 +232,81 @@ kbd {
 #restart-btn:hover {
   background: var(--accent-hover);
 }
+
+/* ---- Pantalla de inicio y récords ---- */
+.overlay [hidden] {
+  display: none;
+}
+
+.overlay.start #overlay-title {
+  color: var(--accent);
+}
+
+.record-form,
+.records,
+.records-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.record-row {
+  display: flex;
+  gap: 8px;
+}
+
+#record-name,
+.small-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--label);
+  border-radius: 6px;
+  background: var(--canvas-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+#record-name {
+  width: 150px;
+}
+
+.small-btn {
+  cursor: pointer;
+}
+
+.small-btn:hover {
+  border-color: var(--accent);
+}
+
+.small-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.records table {
+  width: 280px;
+  border-collapse: collapse;
+}
+
+.records caption {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.records td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.records td:last-child {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  text-align: right;
+}
+
+.records .highlight td {
+  background: var(--accent);
+  color: var(--accent-text);
+}

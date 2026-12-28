@@ -44,6 +44,21 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const THEME_KEY = 'tetris-theme';
 
+const recordsEl = document.getElementById('records');
+const recordsBody = document.getElementById('records-body');
+const recordsEmpty = document.getElementById('records-empty');
+const recordsResetBtn = document.getElementById('records-reset');
+const recordsConfirm = document.getElementById('records-confirm');
+const recordsConfirmYes = document.getElementById('records-confirm-yes');
+const recordsConfirmNo = document.getElementById('records-confirm-no');
+const recordForm = document.getElementById('record-form');
+const recordName = document.getElementById('record-name');
+const RECORDS_KEY = 'tetris-records';
+const MAX_RECORDS = 5;
+const MAX_NAME_LENGTH = 12;
+const DEFAULT_NAME = 'Jugador';
+const NAME_FOCUS_DELAY = 600; // ms
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
@@ -175,10 +190,9 @@ function applyTheme(theme) {
   themeBtn.setAttribute('aria-checked', String(light));
   themeBtn.setAttribute('aria-label', light ? 'Modo oscuro' : 'Modo claro');
   // The loop is stopped while paused / game over, so redraw explicitly.
-  if (current && next) {
-    draw();
-    drawNext();
-  }
+  // On the start screen there is a board but no pieces yet.
+  if (board) draw();
+  if (next) drawNext();
 }
 
 function loadTheme() {
@@ -265,12 +279,122 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Records are not game state: init() must not reset them.
+let records = [];
+let recordsStorageOk = true; // once storage fails, keep records in memory only
+// Whether the finished game still has to be saved (guarantees a single save).
+let recordPending = false;
+let nameFocusTimer;
+
+function cleanName(name) {
+  return [...name.trim()].slice(0, MAX_NAME_LENGTH).join('').trim() || DEFAULT_NAME;
+}
+
+// Refreshes `records` from storage, dropping anything malformed.
+function loadRecords() {
+  if (!recordsStorageOk) return;
+  let raw;
+  try {
+    raw = localStorage.getItem(RECORDS_KEY);
+  } catch (e) {
+    recordsStorageOk = false;
+    return;
+  }
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { /* corrupt JSON */ }
+  records = (Array.isArray(data) ? data : [])
+    .filter(r => r && typeof r.name === 'string' && Number.isSafeInteger(r.score) && r.score > 0)
+    .map(r => ({ name: cleanName(r.name), score: r.score }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_RECORDS);
+}
+
+function storeRecords() {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch (e) {
+    recordsStorageOk = false;
+  }
+}
+
+function isRecord(value) {
+  return value > 0 && (records.length < MAX_RECORDS || value > records[records.length - 1].score);
+}
+
+function renderRecords(highlighted) {
+  recordsBody.replaceChildren(...records.map((record, i) => {
+    const row = document.createElement('tr');
+    if (record === highlighted) row.className = 'highlight';
+    for (const text of [i + 1, record.name, record.score.toLocaleString()]) {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      row.append(cell);
+    }
+    return row;
+  }));
+  recordsEmpty.hidden = records.length > 0;
+  recordsConfirm.hidden = true;
+  recordsResetBtn.hidden = records.length === 0;
+}
+
+function showRecords() {
+  loadRecords();
+  renderRecords();
+  recordsEl.hidden = false;
+}
+
+function askRecordName() {
+  recordPending = isRecord(score);
+  recordForm.hidden = !recordPending;
+  if (!recordPending) return;
+  recordName.value = '';
+  // Late focus: the player may still be hitting game keys when the game ends.
+  nameFocusTimer = setTimeout(() => {
+    if (document.activeElement === document.body) recordName.focus();
+  }, NAME_FOCUS_DELAY);
+}
+
+function saveRecord() {
+  if (!recordPending) return;
+  recordPending = false;
+  clearTimeout(nameFocusTimer);
+  recordForm.hidden = true;
+  loadRecords(); // another tab may have changed them
+  const entry = { name: cleanName(recordName.value), score };
+  // On a tie the older record stays above.
+  const pos = records.findIndex(r => r.score < score);
+  records.splice(pos === -1 ? records.length : pos, 0, entry);
+  records = records.slice(0, MAX_RECORDS);
+  storeRecords();
+  renderRecords(entry);
+}
+
+function resetRecords() {
+  records = [];
+  storeRecords();
+  renderRecords();
+}
+
+function showStartScreen() {
+  board = createBoard();
+  gameOver = true; // no game running: blocks game keys and pause until init()
+  draw();
+  overlayTitle.textContent = 'TETRIS';
+  overlayScore.textContent = '';
+  restartBtn.textContent = 'Jugar';
+  showRecords();
+  overlay.classList.add('start');
+  overlay.classList.remove('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   draw(); // final board, since the loop stops here
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  showRecords();
+  askRecordName();
   overlay.classList.remove('hidden');
 }
 
@@ -307,6 +431,13 @@ function loop(ts) {
 }
 
 function init() {
+  saveRecord(); // restarting without saving keeps the record, before score is reset
+  // Pause shares the overlay and must not show these.
+  recordsEl.hidden = true;
+  recordForm.hidden = true;
+  overlay.classList.remove('start');
+  restartBtn.textContent = 'Reiniciar';
+  document.activeElement?.blur(); // game keys must not reach a hidden control
   board = createBoard();
   score = 0;
   lines = 0;
@@ -349,6 +480,28 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
+// Bubbles through here before reaching the document listener above.
+overlay.addEventListener('keydown', e => {
+  if (e.target.matches('input')) e.stopPropagation(); // typing is not playing
+  // A key held since before the overlay appeared must not type or press buttons.
+  if (e.repeat && ['Space', 'Enter', 'KeyX', 'KeyP'].includes(e.code)) e.preventDefault();
+});
+
+recordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  saveRecord();
+});
+recordsResetBtn.addEventListener('click', () => {
+  recordsResetBtn.hidden = true;
+  recordsConfirm.hidden = false;
+  recordsConfirmNo.focus();
+});
+recordsConfirmNo.addEventListener('click', () => {
+  recordsConfirm.hidden = true;
+  recordsResetBtn.hidden = false;
+});
+recordsConfirmYes.addEventListener('click', resetRecords);
+
 restartBtn.addEventListener('click', init);
 themeBtn.addEventListener('click', () => {
   toggleTheme();
@@ -356,4 +509,4 @@ themeBtn.addEventListener('click', () => {
 });
 
 applyTheme(loadTheme());
-init();
+showStartScreen();

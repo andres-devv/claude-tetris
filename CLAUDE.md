@@ -23,7 +23,8 @@ Toda la lógica está en `game.js`, un script clásico (no módulo) cargado al f
 - **Bloqueo de pieza**: la gravedad (`loop`), `softDrop()` y `hardDrop()` convergen en `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
 - **Bucle**: `loop()` dibuja el tablero en cada fotograma y se reprograma mediante `animId`; pausa y fin de juego lo detienen con `cancelAnimationFrame(animId)`. Ojo: `endGame()` puede ejecutarse dentro del propio `loop()`, antes de que este pida el siguiente fotograma.
 - **Renderizado**: el teclado solo modifica el estado y `draw()` lo refleja en el siguiente fotograma. En cambio, la vista previa (`drawNext()`) y los marcadores (`updateHUD()`) solo se actualizan cuando se los llama explícitamente.
-- **Overlay**: pausa y Game Over comparten el mismo elemento `#overlay`, que se muestra u oculta con la clase `hidden`.
+- **Overlay**: la pantalla de inicio, la pausa y Game Over comparten el mismo elemento `#overlay`, que se muestra u oculta con la clase `hidden`. `init()` oculta los récords y el formulario del nombre para que no aparezcan en la pausa.
+- **Inicio**: al cargar se ejecuta `showStartScreen()`, no `init()`. Hasta pulsar «Jugar», `gameOver` vale `true` (bloquea teclas y pausa) y no existen `current` ni `next`.
 
 Si cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` a `COLS × BLOCK` y `ROWS × BLOCK`.
 
