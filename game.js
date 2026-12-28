@@ -47,6 +47,8 @@ const resumeBtn = document.getElementById('resume-btn');
 const restartBtn = document.getElementById('restart-btn');
 const controlsBtn = document.getElementById('controls-btn');
 const backBtn = document.getElementById('back-btn');
+const levelField = document.getElementById('level-field');
+const startLevelSelect = document.getElementById('start-level');
 const themeBtn = document.getElementById('theme-toggle');
 const skinPicker = document.getElementById('skin-picker');
 const THEME_KEY = 'tetris-theme';
@@ -57,6 +59,12 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 
 // Keys whose current press started during play; only these may auto-repeat.
 const activeKeys = new Set();
+let startLevel; // level the current game started at, set by init()
+let selectedLevel = 1; // choice for the next game: a preference, init() must not reset it
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -122,8 +130,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -424,6 +432,7 @@ function showOverlay(view) {
   overlayScore.textContent = view === 'gameover' ? `Puntuación: ${score.toLocaleString()}` : '';
   overlayMenu.hidden = controls;
   controlsView.hidden = !controls;
+  levelField.hidden = controls;
   resumeBtn.hidden = controlsBtn.hidden = view === 'gameover';
   overlay.classList.remove('hidden');
 }
@@ -487,10 +496,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  startLevel = selectedLevel;
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -545,6 +555,21 @@ resumeBtn.addEventListener('click', togglePause);
 restartBtn.addEventListener('click', init);
 controlsBtn.addEventListener('click', openControls);
 backBtn.addEventListener('click', closeControls);
+
+// Keys typed in the selector must not reach the game. After a mouse choice it
+// drops focus, so P works right away; keyboard users leave with Tab or Escape.
+let levelPickedByPointer = false;
+startLevelSelect.addEventListener('pointerdown', () => { levelPickedByPointer = true; });
+startLevelSelect.addEventListener('keydown', e => {
+  levelPickedByPointer = false;
+  e.stopPropagation();
+  if (e.code === 'Escape') startLevelSelect.blur();
+});
+startLevelSelect.addEventListener('change', () => {
+  selectedLevel = Number(startLevelSelect.value);
+  if (levelPickedByPointer) startLevelSelect.blur();
+});
+
 themeBtn.addEventListener('click', () => {
   toggleTheme();
   themeBtn.blur(); // keep Space / P from re-triggering the button
