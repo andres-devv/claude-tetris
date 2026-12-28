@@ -353,8 +353,23 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
+.overlay [hidden] {
+  display: none;
+}
+
+.overlay-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 8px;
+}
+
+.overlay-menu li {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.overlay-menu button {
   background: var(--accent);
   color: var(--accent-text);
   border: none;
@@ -367,8 +382,13 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+.overlay-menu button:hover {
   background: var(--accent-hover);
+}
+
+.overlay-menu button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 /* ---- Skins: shape and effects ---- */
@@ -384,7 +404,7 @@ kbd {
   border-radius: 12px;
 }
 
-[data-skin="pastel"] :is(#restart-btn, #skin-picker button) {
+[data-skin="pastel"] :is(.overlay-menu button, #skin-picker button) {
   border-radius: 999px;
 }
 
@@ -392,7 +412,7 @@ kbd {
   font-family: 'Courier New', Courier, monospace;
 }
 
-[data-skin="pixel"] :is(#board, #next-canvas, .overlay, #restart-btn, #theme-toggle, #skin-picker button, kbd) {
+[data-skin="pixel"] :is(#board, #next-canvas, .overlay, .overlay-menu button, #theme-toggle, #skin-picker button, kbd) {
   border-radius: 0;
 }
 
