@@ -4,6 +4,7 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
+// Retro palette. Every palette in SKINS follows the same index order as PIECES.
 const COLORS = [
   null,
   '#4dd0e1', // I - cyan
@@ -42,7 +43,10 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const skinPicker = document.getElementById('skin-picker');
 const THEME_KEY = 'tetris-theme';
+const SKIN_KEY = 'tetris-skin';
+const DEFAULT_SKIN = 'retro';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -160,17 +164,64 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
-// Theme is not game state: init() must not reset it.
+// Skins: `colors` is indexed like PIECES, `paint` draws one block at pixel (px, py).
+// `cached` skins are painted once per color into a sprite (see getSprite), and
+// `forcedTheme` overrides the user's light / dark preference. CSS variables for
+// each skin live in style.css under [data-skin="..."].
+const SKINS = {
+  retro: { colors: COLORS, ghostAlpha: 0.2, paint: paintRetro },
+  neon: {
+    colors: [null, '#00f0ff', '#fff200', '#c44dff', '#39ff14', '#ff2a4d', '#3d6bff', '#ff8c00', '#e6e6f0'],
+    ghostAlpha: 0.4,
+    paint: paintNeon,
+    cached: true,
+    forcedTheme: 'dark',
+  },
+  pastel: {
+    colors: [null, '#9fe3e0', '#fbe996', '#d6b3ee', '#b2e2a4', '#f7a3ae', '#a3bdf5', '#fcc393', '#c4c2c8'],
+    ghostAlpha: 0.35,
+    paint: paintPastel,
+    cached: true,
+  },
+  pixel: {
+    colors: [null, '#00c8d8', '#f8d000', '#a848e0', '#38b048', '#e03028', '#3c64f0', '#f88018', '#9098a0'],
+    ghostAlpha: 0.35,
+    paint: paintPixel,
+    cached: true,
+  },
+};
+
+// 6x6 texture for the pixel art skin: + light, - dark, . base color
+const PIXEL_TEXTURE = [
+  '+++++-',
+  '+.+..-',
+  '++.+.-',
+  '+.+.--',
+  '+..-.-',
+  '------',
+];
+
+const SPRITE_PAD = 12; // room for the neon glow around the block
+const sprites = new Map();
+
+// Theme and skin are not game state: init() must not reset them.
+let themePref = loadTheme();
+let skin = SKINS[DEFAULT_SKIN];
 let themeColors = { grid: '#22222e', edge: 'transparent' };
 
-function applyTheme(theme) {
+function applyTheme(preferred) {
+  themePref = preferred;
+  const theme = skin.forcedTheme ?? preferred;
   document.documentElement.dataset.theme = theme;
   const style = getComputedStyle(document.documentElement);
   themeColors = {
     grid: style.getPropertyValue('--grid').trim(),
     edge: style.getPropertyValue('--block-edge').trim(),
   };
+  sprites.clear(); // sprites depend on the palette and on themeColors
   const light = theme === 'light';
+  themeBtn.disabled = Boolean(skin.forcedTheme);
+  themeBtn.title = skin.forcedTheme ? 'Esta skin usa siempre fondo negro' : 'Cambiar tema';
   themeBtn.textContent = light ? '☾' : '☀';
   themeBtn.setAttribute('aria-checked', String(light));
   themeBtn.setAttribute('aria-label', light ? 'Modo oscuro' : 'Modo claro');
@@ -190,25 +241,118 @@ function loadTheme() {
 }
 
 function toggleTheme() {
-  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  const theme = themePref === 'light' ? 'dark' : 'light';
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* storage unavailable */ }
   applyTheme(theme);
 }
 
-function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
+function applySkin(id) {
+  skin = SKINS[id];
+  document.documentElement.dataset.skin = id;
+  for (const btn of skinPicker.children)
+    btn.setAttribute('aria-pressed', String(btn.value === id));
+  applyTheme(themePref); // refreshes colors and redraws
+}
+
+function loadSkin() {
+  try {
+    const id = localStorage.getItem(SKIN_KEY);
+    return Object.hasOwn(SKINS, id) ? id : DEFAULT_SKIN;
+  } catch (e) {
+    return DEFAULT_SKIN;
+  }
+}
+
+function selectSkin(id) {
+  try { localStorage.setItem(SKIN_KEY, id); } catch (e) { /* storage unavailable */ }
+  applySkin(id);
+}
+
+function paintRetro(context, px, py, size, color) {
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   if (themeColors.edge !== 'transparent') {
     context.strokeStyle = themeColors.edge;
     context.lineWidth = 1;
-    context.strokeRect(x * size + 1.5, y * size + 1.5, size - 3, size - 3);
+    context.strokeRect(px + 1.5, py + 1.5, size - 3, size - 3);
   }
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  context.fillRect(px + 1, py + 1, size - 2, 4);
+}
+
+function paintNeon(context, px, py, size, color) {
+  context.save();
+  context.globalAlpha = 0.4;
+  context.fillStyle = color;
+  context.fillRect(px + 3, py + 3, size - 6, size - 6);
+  context.globalAlpha = 1;
+  context.shadowColor = color;
+  context.shadowBlur = 14;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+  context.restore();
+}
+
+function roundedPath(context, x, y, size, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + size, y, x + size, y + size, radius);
+  context.arcTo(x + size, y + size, x, y + size, radius);
+  context.arcTo(x, y + size, x, y, radius);
+  context.arcTo(x, y, x + size, y, radius);
+  context.closePath();
+}
+
+function paintPastel(context, px, py, size, color) {
+  roundedPath(context, px + 1, py + 1, size - 2, 8);
+  context.fillStyle = color;
+  context.fill();
+  roundedPath(context, px + 1.5, py + 1.5, size - 3, 7.5);
+  context.strokeStyle = themeColors.edge;
+  context.lineWidth = 1;
+  context.stroke();
+  // soft shine
+  context.fillStyle = 'rgba(255,255,255,0.45)';
+  context.beginPath();
+  context.arc(px + 9, py + 9, 3, 0, Math.PI * 2);
+  context.fill();
+}
+
+function paintPixel(context, px, py, size, color) {
+  context.fillStyle = color;
+  context.fillRect(px, py, size, size);
+  const unit = size / PIXEL_TEXTURE.length;
+  PIXEL_TEXTURE.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] === '.') continue;
+      context.fillStyle = row[c] === '+' ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)';
+      context.fillRect(px + c * unit, py + r * unit, unit, unit);
+    }
+  });
+}
+
+// shadowBlur is too slow to run for 200 cells per frame, so blocks are painted once.
+function getSprite(colorIndex, size) {
+  const key = `${colorIndex}:${size}`;
+  let sprite = sprites.get(key);
+  if (!sprite) {
+    sprite = document.createElement('canvas');
+    sprite.width = sprite.height = size + SPRITE_PAD * 2;
+    skin.paint(sprite.getContext('2d'), SPRITE_PAD, SPRITE_PAD, size, skin.colors[colorIndex]);
+    sprites.set(key, sprite);
+  }
+  return sprite;
+}
+
+function drawBlock(context, x, y, colorIndex, size, alpha) {
+  if (!colorIndex) return;
+  context.globalAlpha = alpha ?? 1;
+  if (skin.cached)
+    context.drawImage(getSprite(colorIndex, size), x * size - SPRITE_PAD, y * size - SPRITE_PAD);
+  else
+    skin.paint(context, x * size, y * size, size, skin.colors[colorIndex]);
   context.globalAlpha = 1;
 }
 
@@ -246,7 +390,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, skin.ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -354,6 +498,16 @@ themeBtn.addEventListener('click', () => {
   toggleTheme();
   themeBtn.blur(); // keep Space / P from re-triggering the button
 });
+skinPicker.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  selectSkin(btn.value);
+  btn.blur();
+});
+// A press released outside the button fires no click, so never take focus from the mouse.
+skinPicker.addEventListener('mousedown', e => e.preventDefault());
+// Keys used on the picker must not reach the game (Space also has to activate the button).
+skinPicker.addEventListener('keydown', e => e.stopPropagation());
 
-applyTheme(loadTheme());
+applySkin(loadSkin()); // also applies the theme
 init();
