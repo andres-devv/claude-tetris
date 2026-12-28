@@ -258,7 +258,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 11px;
   padding-top: 4px;
 }
 
@@ -288,6 +288,27 @@ body {
   border: 1px solid var(--border);
   background: var(--canvas-bg);
   border-radius: 4px;
+}
+
+/* ---- Marcas (mejor combo y máximo de líneas) ---- */
+.stats {
+  width: 160px;
+  gap: 4px;
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-row span {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
 /* ---- Controles ---- */

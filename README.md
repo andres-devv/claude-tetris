@@ -48,6 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** con las opciones Reanudar, Reiniciar y Ver controles; mientras está abierto, ninguna tecla llega al juego.
 - **Game Over** con opción de reinicio.
 - **Top 5 local**: se muestra en la pantalla de inicio y en Game Over (ver [Récords](#récords)).
+- **Mejor combo y máximo de líneas**: récords históricos visibles en el panel lateral (`MARCAS`), en la pantalla de inicio y en Game Over (ver [Récords](#récords)).
 - **Tema claro / oscuro**: botón junto al título. Arranca en oscuro por defecto y la elección se guarda en `localStorage` (clave `tetris-theme`).
 - **Skins**: Retro (por defecto), Neon, Pastel y Pixel art, con los botones situados junto al de tema. Cambian al momento la página, el tablero y las piezas, incluso en pausa, y la elección se guarda en `localStorage` (clave `tetris-skin`). Neon usa siempre fondo negro: mientras está activa, el botón de tema se deshabilita y tu preferencia de tema se conserva para las demás skins.
 
@@ -106,8 +107,15 @@ Las cinco mejores puntuaciones se guardan en `localStorage` (clave `tetris-recor
 - Si la puntuación es mayor que 0 y entra en el top 5, en Game Over se pide un nombre de hasta 12 caracteres. Se guarda con `Enter` o «Guardar»; si queda vacío, se usa «Jugador». La fila nueva aparece resaltada.
 - **Al reiniciar sin guardar**, el récord se guarda igualmente con el nombre escrito hasta ese momento (o «Jugador»). Si se cierra o recarga la página, se pierde.
 - En caso de empate, la puntuación más antigua queda por encima. Con la tabla llena, igualar la quinta no basta para entrar.
-- «Borrar récords» vacía la tabla, previa confirmación.
+- «Borrar récords» vacía la tabla y pone a 0 las marcas, previa confirmación. Está en la pantalla de inicio y en Game Over.
 - Los datos no válidos se ignoran. Si `localStorage` no está disponible, los récords duran hasta que se cierra o recarga la página.
+
+### Marcas
+
+- **Mejor combo**: mayor número de piezas consecutivas que han limpiado líneas. La primera pieza que limpia cuenta 1, cada siguiente suma 1 y la primera que no limpia lo devuelve a 0. No afecta a la puntuación.
+- **Máx. líneas**: más líneas eliminadas en una sola partida.
+
+Se guardan en `localStorage` (clave `tetris-stats`) en cuanto se superan, aunque la partida no termine. Si el almacenamiento no está disponible, duran hasta que se recarga la página.
 
 ---
 
@@ -120,8 +128,8 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay compartido por la pantalla de inicio, el menú de **PAUSA** (con su vista de controles) y **GAME OVER**. Incluye el selector de nivel inicial y, salvo en la pausa, la tabla de récords.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, marcas históricas, vista de la siguiente pieza y la lista de controles.
+- Un overlay compartido por la pantalla de inicio, el menú de **PAUSA** (con su vista de controles) y **GAME OVER**. Incluye el selector de nivel inicial y, salvo en la pausa, la tabla de récords con las marcas.
 
 ### 2. `style.css`
 

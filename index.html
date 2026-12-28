@@ -35,6 +35,11 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
+        <div class="panel-section stats">
+          <span class="label">MARCAS</span>
+          <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
+          <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
+        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -71,9 +76,13 @@
             <tbody id="records-body"></tbody>
           </table>
           <p id="records-empty">Aún no hay récords</p>
+          <div class="stats">
+            <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
+            <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
+          </div>
           <button id="records-reset" type="button" class="small-btn">Borrar récords</button>
           <div id="records-confirm" class="records-confirm" hidden>
-            <p>¿Borrar todos los récords?</p>
+            <p>¿Borrar récords y marcas?</p>
             <div class="record-row">
               <button id="records-confirm-yes" type="button" class="small-btn danger">Sí, borrar</button>
               <button id="records-confirm-no" type="button" class="small-btn">Cancelar</button>

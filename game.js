@@ -69,8 +69,10 @@ const MAX_RECORDS = 5;
 const MAX_NAME_LENGTH = 12;
 const DEFAULT_NAME = 'Jugador';
 const NAME_FOCUS_DELAY = 600; // ms
+const STATS_KEY = 'tetris-stats';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo; // consecutive pieces that cleared lines
 
 // Keys whose current press started during play; only these may auto-repeat.
 const activeKeys = new Set();
@@ -148,6 +150,10 @@ function clearLines() {
     level = startLevel + Math.floor(lines / 10);
     dropInterval = dropIntervalFor(level);
     updateHUD();
+    combo++;
+    recordStats();
+  } else {
+    combo = 0;
   }
 }
 
@@ -193,6 +199,33 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+}
+
+// All-time records are not game state: init() must not reset them.
+let stats = loadStats();
+
+function loadStats() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STATS_KEY)); } catch (e) { /* corrupt or unavailable */ }
+  const valid = v => (Number.isSafeInteger(v) && v >= 0 ? v : 0);
+  return { bestCombo: valid(saved?.bestCombo), maxLines: valid(saved?.maxLines) };
+}
+
+function setStats(bestCombo, maxLines) {
+  stats = { bestCombo, maxLines };
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) { /* keep them in memory */ }
+  renderStats();
+}
+
+function recordStats() {
+  if (combo > stats.bestCombo || lines > stats.maxLines)
+    setStats(Math.max(combo, stats.bestCombo), Math.max(lines, stats.maxLines));
+}
+
+// The side panel and the records block of the overlay each show the stats.
+function renderStats() {
+  document.querySelectorAll('.best-combo').forEach(el => { el.textContent = stats.bestCombo; });
+  document.querySelectorAll('.max-lines').forEach(el => { el.textContent = stats.maxLines; });
 }
 
 // Skins: `colors` is indexed like PIECES, `paint` draws one block at pixel (px, py).
@@ -494,7 +527,7 @@ function renderRecords(highlighted) {
   }));
   recordsEmpty.hidden = records.length > 0;
   recordsConfirm.hidden = true;
-  recordsResetBtn.hidden = records.length === 0;
+  recordsResetBtn.hidden = !records.length && !stats.bestCombo && !stats.maxLines;
 }
 
 function askRecordName() {
@@ -523,9 +556,11 @@ function saveRecord() {
   renderRecords(entry);
 }
 
+// Clears the top 5 and the all-time stats.
 function resetRecords() {
   records = [];
   storeRecords();
+  setStats(0, 0);
   renderRecords();
 }
 
@@ -618,6 +653,7 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
+  combo = 0;
   startLevel = selectedLevel;
   level = startLevel;
   paused = false;
@@ -729,5 +765,13 @@ skinPicker.addEventListener('mousedown', e => e.preventDefault());
 // Keys used on the picker must not reach the game (Space also has to activate the button).
 skinPicker.addEventListener('keydown', e => e.stopPropagation());
 
+// Follow changes made in other tabs, so stale values never overwrite them.
+window.addEventListener('storage', e => {
+  if (e.key !== STATS_KEY && e.key !== null) return;
+  stats = loadStats();
+  renderStats();
+});
+
+renderStats();
 applySkin(loadSkin()); // also applies the theme
 showStartScreen();
