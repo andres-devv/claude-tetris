@@ -38,6 +38,109 @@
   --block-edge: rgba(0, 0, 0, 0.35);
 }
 
+/* ---- Skins ----
+   A skin has the same specificity as [data-theme] and comes later, so it wins;
+   its light variant combines both attributes. Retro uses the base variables.
+   Neon has no light variant: game.js forces data-theme="dark". */
+[data-skin="neon"] {
+  --bg: #000000;
+  --text: #f0f0ff;
+  --accent: #00f0ff;
+  --accent-hover: #8ff8ff;
+  --accent-text: #000000;
+  --canvas-bg: #000000;
+  --border: #ff2bd6;
+  --grid: #1c1c30;
+  --label: #ff6be3;
+  --muted: #a9a9d0;
+  --kbd-bg: #0c0c1c;
+  --kbd-border: #00a5b0;
+  --kbd-text: #8ff8ff;
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --danger: #ff3b6b;
+  --shadow: rgba(255, 43, 214, 0.45);
+  --block-edge: transparent;
+}
+
+[data-skin="pastel"] {
+  --bg: #2b2838;
+  --text: #f1ecf8;
+  --accent: #d9b8f0;
+  --accent-hover: #e8d2f7;
+  --accent-text: #2b2838;
+  --canvas-bg: #363246;
+  --border: #524c68;
+  --grid: #403b52;
+  --label: #a79fc0;
+  --muted: #bdb5d0;
+  --kbd-bg: #443f58;
+  --kbd-border: #605978;
+  --kbd-text: #e0d8ee;
+  --overlay-bg: rgba(43, 40, 56, 0.8);
+  --danger: #f7a3ae;
+  --shadow: rgba(20, 16, 32, 0.5);
+  --block-edge: rgba(255, 255, 255, 0.35);
+}
+
+[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf3f6;
+  --text: #54475f;
+  --accent: #8a5bb0;
+  --accent-hover: #74479a;
+  --accent-text: #ffffff;
+  --canvas-bg: #fffcfd;
+  --border: #ecd3df;
+  --grid: #f5e8ee;
+  --label: #8d7390;
+  --muted: #776580;
+  --kbd-bg: #f8e6ee;
+  --kbd-border: #e6c8d6;
+  --kbd-text: #66546f;
+  --overlay-bg: rgba(253, 243, 246, 0.82);
+  --danger: #c0405a;
+  --shadow: rgba(180, 120, 150, 0.25);
+  --block-edge: rgba(84, 71, 95, 0.5);
+}
+
+[data-skin="pixel"] {
+  --bg: #1b1b3a;
+  --text: #f8f8f8;
+  --accent: #f8d000;
+  --accent-hover: #ffe866;
+  --accent-text: #1b1b3a;
+  --canvas-bg: #0c0c20;
+  --border: #7878b8;
+  --grid: #20203c;
+  --label: #9c9cd0;
+  --muted: #b8b8d8;
+  --kbd-bg: #30305c;
+  --kbd-border: #7878b8;
+  --kbd-text: #f8f8f8;
+  --overlay-bg: rgba(12, 12, 32, 0.85);
+  --danger: #ff6050;
+  --shadow: rgba(0, 0, 0, 0.6);
+  --block-edge: transparent;
+}
+
+[data-skin="pixel"][data-theme="light"] {
+  --bg: #c4dca0;
+  --text: #20301c;
+  --accent: #2c5a2c;
+  --accent-hover: #1c401c;
+  --accent-text: #f0f8d8;
+  --canvas-bg: #eef6d6;
+  --border: #4c6c3c;
+  --grid: #d8e6b8;
+  --label: #46603a;
+  --muted: #3c5230;
+  --kbd-bg: #e0eec0;
+  --kbd-border: #4c6c3c;
+  --kbd-text: #20301c;
+  --overlay-bg: rgba(196, 220, 160, 0.88);
+  --danger: #b02018;
+  --shadow: rgba(32, 48, 28, 0.35);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -95,6 +198,41 @@ body {
 #theme-toggle:focus-visible {
   opacity: 1;
   color: var(--accent);
+}
+
+#theme-toggle:disabled {
+  opacity: 0.35;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+#skin-picker {
+  display: flex;
+  gap: 4px;
+}
+
+#skin-picker button {
+  padding: 6px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#skin-picker button:hover,
+#skin-picker button:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+#skin-picker button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .wrapper {
@@ -231,4 +369,38 @@ kbd {
 
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Skins: shape and effects ---- */
+[data-skin="neon"] :is(.title, .value, #overlay-title) {
+  text-shadow: 0 0 12px currentColor;
+}
+
+[data-skin="neon"] #next-canvas {
+  box-shadow: 0 0 16px var(--shadow);
+}
+
+[data-skin="pastel"] :is(#board, #next-canvas, .overlay) {
+  border-radius: 12px;
+}
+
+[data-skin="pastel"] :is(#restart-btn, #skin-picker button) {
+  border-radius: 999px;
+}
+
+[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+[data-skin="pixel"] :is(#board, #next-canvas, .overlay, #restart-btn, #theme-toggle, #skin-picker button, kbd) {
+  border-radius: 0;
+}
+
+[data-skin="pixel"] :is(#board, #next-canvas) {
+  box-shadow: 0 0 0 3px var(--border), 8px 8px 0 3px var(--shadow);
+}
+
+/* Cover the hard frame and shadow too */
+[data-skin="pixel"] .overlay {
+  inset: -3px -11px -11px -3px;
 }

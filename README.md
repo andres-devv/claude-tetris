@@ -44,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Tema claro / oscuro**: botón junto al título. Arranca en oscuro por defecto y la elección se guarda en `localStorage` (clave `tetris-theme`).
+- **Skins**: Retro (por defecto), Neon, Pastel y Pixel art, con los botones situados junto al de tema. Cambian al momento la página, el tablero y las piezas, incluso en pausa, y la elección se guarda en `localStorage` (clave `tetris-skin`). Neon usa siempre fondo negro: mientras está activa, el botón de tema se deshabilita y tu preferencia de tema se conserva para las demás skins.
 
 ---
 
@@ -104,7 +105,7 @@ Define la estructura visual:
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_ (con variante clara mediante variables CSS y `data-theme="light"`): fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _dark / retro arcade_ (con variante clara mediante variables CSS y `data-theme="light"`, y variables propias por skin mediante `data-skin`): fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
 ### 3. `game.js`
 
@@ -118,7 +119,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente, con el `ghostAlpha` de la skin (`0.2` en Retro).
+- **Skins** (`SKINS`): cada una define su paleta de 8 colores (`colors`), su función de dibujo (`paint`) y la opacidad de la pieza fantasma. Salvo Retro, los bloques se pintan una sola vez por color en un canvas auxiliar (`getSprite`) y luego se copian, para que el brillo de Neon no ralentice el juego.
 
 ### Flujo del juego
 
@@ -175,7 +177,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de Retro por tipo de pieza        | 8 colores             |
+| `SKINS`        | Paleta, dibujo y fantasma de cada skin   | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
