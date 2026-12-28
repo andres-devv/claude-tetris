@@ -24,7 +24,8 @@ Toda la lógica está en `game.js`, un script clásico (no módulo) cargado al f
 - **Bucle**: `loop()` dibuja el tablero en cada fotograma y se reprograma mediante `animId`; pausa y fin de juego lo detienen con `cancelAnimationFrame(animId)`. Ojo: `endGame()` puede ejecutarse dentro del propio `loop()`, antes de que este pida el siguiente fotograma.
 - **Renderizado**: el teclado solo modifica el estado y `draw()` lo refleja en el siguiente fotograma. En cambio, la vista previa (`drawNext()`) y los marcadores (`updateHUD()`) solo se actualizan cuando se los llama explícitamente.
 - **Skins y tema**: son preferencias (`localStorage`), no estado de partida: `init()` no las toca. `applySkin()` termina llamando a `applyTheme()`, que relee las variables CSS, vacía la caché de sprites y redibuja. Cada skin tiene su entrada en `SKINS` y sus variables en `style.css` (`[data-skin="…"]`, más `[data-skin="…"][data-theme="light"]` para el modo claro). `forcedTheme` (Neon) impone el tema efectivo sin perder la preferencia, que vive en `themePref`. Una variable CSS nueva debe definirse también en cada skin si su valor base no encaja.
-- **Overlay**: pausa y Game Over comparten el mismo elemento `#overlay`, que se muestra u oculta con la clase `hidden`.
+- **Overlay**: la pantalla de inicio, la pausa, sus controles y Game Over comparten el mismo elemento `#overlay`. `showOverlay(view)` decide qué bloques se ven en cada vista y `hideOverlay()` lo oculta (clase `hidden`), quita el foco y olvida las teclas mantenidas. Un bloque nuevo del overlay debe mostrarse u ocultarse desde `showOverlay()`.
+- **Inicio**: al cargar se ejecuta `showStartScreen()`, no `init()`. Hasta pulsar «Jugar», `gameOver` vale `true` (bloquea teclas y pausa) y no existen `current` ni `next`.
 
 Si cambian `COLS`, `ROWS` o `BLOCK`, hay que ajustar `width`/`height` de `<canvas id="board">` en `index.html` a `COLS × BLOCK` y `ROWS × BLOCK`.
 
