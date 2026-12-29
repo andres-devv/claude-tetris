@@ -11,12 +11,6 @@
   <div class="header">
     <h1 class="title">TETRIS</h1>
     <button id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Modo claro" title="Cambiar tema"></button>
-    <div id="skin-picker" role="group" aria-label="Skin">
-      <button type="button" value="retro">Retro</button>
-      <button type="button" value="neon">Neon</button>
-      <button type="button" value="pastel">Pastel</button>
-      <button type="button" value="pixel">Pixel art</button>
-    </div>
   </div>
   <div class="wrapper">
     <div class="game-container">
@@ -35,11 +29,6 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
-        <div class="panel-section stats">
-          <span class="label">MARCAS</span>
-          <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
-          <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
-        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -53,7 +42,7 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
+            <li><kbd>P</kbd> pausa</li>
           </ul>
         </div>
       </aside>
@@ -63,63 +52,7 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <form id="record-form" class="record-form" hidden>
-          <label for="record-name">¡Entras en el top 5! Escribe tu nombre:</label>
-          <div class="record-row">
-            <input id="record-name" type="text" maxlength="12" placeholder="Jugador" autocomplete="off" spellcheck="false" />
-            <button type="submit" class="small-btn">Guardar</button>
-          </div>
-        </form>
-        <section id="records" class="records" hidden>
-          <table>
-            <caption>Mejores puntuaciones</caption>
-            <tbody id="records-body"></tbody>
-          </table>
-          <p id="records-empty">Aún no hay récords</p>
-          <div class="stats">
-            <div class="stats-row">Mejor combo <span class="best-combo">0</span></div>
-            <div class="stats-row">Máx. líneas <span class="max-lines">0</span></div>
-          </div>
-          <button id="records-reset" type="button" class="small-btn">Borrar récords</button>
-          <div id="records-confirm" class="records-confirm" hidden>
-            <p>¿Borrar récords y marcas?</p>
-            <div class="record-row">
-              <button id="records-confirm-yes" type="button" class="small-btn danger">Sí, borrar</button>
-              <button id="records-confirm-no" type="button" class="small-btn">Cancelar</button>
-            </div>
-          </div>
-        </section>
-        <div id="level-field" class="start-level">
-          <label for="start-level">Nivel inicial (próxima partida)</label>
-          <select id="start-level" autocomplete="off">
-            <option value="1" selected>1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-            <option value="10">10</option>
-          </select>
-        </div>
-        <div id="overlay-menu" class="overlay-menu">
-          <button id="resume-btn" type="button" hidden>Reanudar</button>
-          <button id="restart-btn" type="button">Reiniciar</button>
-          <button id="controls-btn" type="button" hidden>Ver controles</button>
-        </div>
-        <div id="controls-view" class="overlay-menu controls" hidden>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída instantánea</li>
-            <li><kbd>P</kbd> pausar / reanudar</li>
-            <li><kbd>Esc</kbd> pausar / volver</li>
-          </ul>
-          <button id="back-btn" type="button">Volver</button>
-        </div>
+        <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
   </div>
